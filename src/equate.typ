@@ -34,25 +34,58 @@
   } else {
     // (3, 1): 3 + 1 - 1 = 3
     // (3, 2): 3 + 2 - 1 = 4
-    (it.element.body.value.first() + it.element.body.value.slice(1).sum(default: 1) - 1,)
+    (
+      it.element.body.value.first()
+        + it.element.body.value.slice(1).sum(default: 1)
+        - 1,
+    )
   }
 
   assert(
     it.element.numbering != none,
-    message: "cannot reference equation without numbering."
+    message: "cannot reference equation without numbering.",
   )
 
   let num = numbering(
     if type(it.element.numbering) == str {
       // Trim numbering pattern of prefix and suffix characters.
-      let counting-symbols = ("1", "a", "A", "i", "I", "一", "壹", "あ", "い", "ア", "イ", "א", "가", "ㄱ", "*", "①", "⓵")
-      let prefix-end = it.element.numbering.codepoints().position(c => c in counting-symbols)
-      let suffix-start = it.element.numbering.codepoints().rev().position(c => c in counting-symbols)
-      it.element.numbering.slice(prefix-end, if suffix-start == 0 { none } else { -suffix-start })
+      let counting-symbols = (
+        "1",
+        "a",
+        "A",
+        "i",
+        "I",
+        "一",
+        "壹",
+        "あ",
+        "い",
+        "ア",
+        "イ",
+        "א",
+        "가",
+        "ㄱ",
+        "*",
+        "①",
+        "⓵",
+      )
+      let prefix-end = it
+        .element
+        .numbering
+        .codepoints()
+        .position(c => c in counting-symbols)
+      let suffix-start = it
+        .element
+        .numbering
+        .codepoints()
+        .rev()
+        .position(c => c in counting-symbols)
+      it.element.numbering.slice(prefix-end, if suffix-start == 0 {
+        none
+      } else { -suffix-start })
     } else {
       it.element.numbering
     },
-    ..nums
+    ..nums,
   )
 
   let supplement = if it.supplement == auto {
@@ -63,7 +96,8 @@
     it.supplement
   }
 
-  link(it.element.location(), if supplement not in ([], none) [#supplement~#num] else [#num])
+  link(it.element.location(), if supplement
+    not in ([], none) [#supplement~#num] else [#num])
 }
 
 // Replace all lr elements with their (stretched) body.
@@ -73,7 +107,7 @@
     #math.equation(
       block: true,
       numbering: none,
-      body
+      body,
     ) <equate:revoke>
   ]
 
@@ -125,11 +159,13 @@
       // Manually stretch first/last and mid elements.
       let stretched(first, mid, last, size) = {
         if first != none { math.stretch(size: size, first) }
-        mid.map(child => if child.func() == math.mid {
-          math.class("large", math.stretch(size: size, child))
-        } else {
-          replace-single(child)
-        }).join()
+        mid
+          .map(child => if child.func() == math.mid {
+            math.class("large", math.stretch(size: size, child))
+          } else {
+            replace-single(child)
+          })
+          .join()
         if last != none { math.stretch(size: size, last) }
       }
 
@@ -138,9 +174,12 @@
       // that the middle elements are stretched to the same size.
       let shortfall = 0pt
       for i in range(5) {
-        let delta = calc.max(..lines.map(line => {
-          height(stretched(first, line, last, size - shortfall))
-        })) - size
+        let delta = (
+          calc.max(..lines.map(line => {
+            height(stretched(first, line, last, size - shortfall))
+          }))
+            - size
+        )
 
         if delta == 0pt { break }
         shortfall += delta
@@ -164,17 +203,19 @@
   }
 
   // Trim spaces at begin and end of line.
-  let lines = lines.filter(line => line != ()).map(line => {
-    if line.first() == [ ] and line.last() == [ ] {
-      line.slice(1, -1)
-    } else if line.first() == [ ] {
-      line.slice(1)
-    } else if line.last() == [ ] {
-      line.slice(0, -1)
-    } else {
-      line
-    }
-  })
+  let lines = lines
+    .filter(line => line != ())
+    .map(line => {
+      if line.first() == [ ] and line.last() == [ ] {
+        line.slice(1, -1)
+      } else if line.first() == [ ] {
+        line.slice(1)
+      } else if line.last() == [ ] {
+        line.slice(0, -1)
+      } else {
+        line
+      }
+    })
 
   lines
 }
@@ -186,15 +227,15 @@
   number-gap: .5em,
   number-width: auto,
   text-dir: auto,
-  line
-) = context {
+  line,
+) = {
   let equation(body, measure: false) = [
     // We may need to measure the width of the equation, so it has to be auto.
     #show math.equation: set block(width: auto) if measure
     #math.equation(
       block: true,
       numbering: _ => none,
-      body
+      body,
     ) <equate:revoke>
   ]
 
@@ -213,7 +254,7 @@
 
   // Resolve number width.
   let number-width = if number-width == auto {
-    measure(number).width
+    measure(number).width // FIXME get context
   } else {
     number-width
   }
@@ -232,7 +273,7 @@
   // on both sides of the equation to keep the center alignment.
 
   let num = box(width: number-width, align(number-align, number))
-  let line-width = measure(equation(line.join(), measure: true)).width
+  let line-width = measure(equation(line.join(), measure: true)).width // FIXME get context
 
   layout(bounds => {
     let space = if bounds.width.pt().is-infinite() {
@@ -247,17 +288,43 @@
 
     let body = if number-align.x == left {
       if equation-align == center {
-        h(-number-gap) + num + h(space / 2 + number-gap) + line.join() + h(space / 2) + hide(num)
+        (
+          h(-number-gap)
+            + num
+            + h(space / 2 + number-gap)
+            + line.join()
+            + h(space / 2)
+            + hide(num)
+        )
       } else if equation-align == right {
         num + h(space + 2 * number-gap) + line.join()
       } else {
-        h(-number-gap) + num + h(number-gap) + line.join() + h(space + number-gap)
+        (
+          h(-number-gap)
+            + num
+            + h(number-gap)
+            + line.join()
+            + h(space + number-gap)
+        )
       }
     } else {
       if equation-align == center {
-        hide(num) + h(space / 2) + line.join() + h(space / 2 + number-gap) + num + h(-number-gap)
+        (
+          hide(num)
+            + h(space / 2)
+            + line.join()
+            + h(space / 2 + number-gap)
+            + num
+            + h(-number-gap)
+        )
       } else if equation-align == right {
-        h(space + number-gap) + line.join() + h(number-gap) + num + h(-number-gap)
+        (
+          h(space + number-gap)
+            + line.join()
+            + h(number-gap)
+            + num
+            + h(-number-gap)
+        )
       } else {
         line.join() + h(space + 2 * number-gap) + num
       }
@@ -268,13 +335,13 @@
 }
 
 // Replace "fake labels" with a hidden figure that is labelled
-// accordingly. 
+// accordingly.
 #let replace-labels(
   lines,
   number-mode,
   numbering,
   supplement,
-  has-label
+  has-label,
 ) = {
   // Main equation number.
   let main-number = counter(math.equation).get()
@@ -296,7 +363,8 @@
     .enumerate()
     .filter(((i, line)) => {
       if i not in labelled { return false }
-      return line.last().text == "<equate:revoke>" })
+      return line.last().text == "<equate:revoke>"
+    })
     .map(((i, _)) => i)
 
   // The "revoke" label shall not count as a labelled line.
@@ -314,7 +382,8 @@
 
   (
     numbered,
-    lines.enumerate()
+    lines
+      .enumerate()
       .map(((i, line)) => {
         if i in revoked {
           // Remove "revoke" label and space and return line.
@@ -329,23 +398,26 @@
         let _ = if line.at(-2, default: none) == [ ] { line.remove(-2) }
 
         // Append sub-numbering.
-        let nums = main-number + if numbered.len() > 0 {
-          (numbered.position(n => n == i) + 1,)
-        }
+        let nums = (
+          main-number
+            + if numbered.len() > 0 {
+              (numbered.position(n => n == i) + 1,)
+            }
+        )
 
         // We use a figure with kind "equation" to make the sub-equation
         // referenceable with the correct supplement. The numbering is stored
         // in the figure body as metadata, as a counter would only show a
         // single number.
         line.at(-1) = [#figure(
-          metadata(nums),
-          kind: math.equation,
-          numbering: numbering,
-          supplement: supplement
-        )#label(line.last().text.slice(1, -1))]
+            metadata(nums),
+            kind: math.equation,
+            numbering: numbering,
+            supplement: supplement,
+          )#label(line.last().text.slice(1, -1))]
 
         line
-      })
+      }),
   )
 }
 
@@ -373,7 +445,7 @@
     #math.equation(
       block: true,
       numbering: none,
-      body
+      body,
     ) <equate:revoke>
   ]
 
@@ -395,34 +467,42 @@
 
   // Store widths of each part between alignment points.
   let part-widths = lines.map(line => {
-    line.split(align-point())
-      .map(part => measure(equation(part.join())).width)
+    line.split(align-point()).map(part => measure(equation(part.join())).width)
   })
 
   // Get maximum width of each part.
-  let part-widths = for i in range(calc.max(..part-widths.map(points => points.len()))) {
-    (calc.max(..part-widths.map(line => line.at(i, default: 0pt))), )
+  let part-widths = for i in range(calc.max(..part-widths.map(
+    points => points.len(),
+  ))) {
+    (calc.max(..part-widths.map(line => line.at(i, default: 0pt))),)
   }
 
   // Get maximum width of each slice of parts.
-  let max-slice-widths = array.zip(..lines.map(line => range(part-widths.len()).map(i => {
-    let parts = line.split(align-point()).map(array.join)
-    if i >= parts.len() {
-      0pt
-    } else {
-      let slice = parts.slice(0, i + 1).join()
-      measure(equation(slice)).width
-    }
-  }))).map(widths => calc.max(..widths))
+  let max-slice-widths = array
+    .zip(..lines.map(line => range(part-widths.len()).map(i => {
+      let parts = line.split(align-point()).map(array.join)
+      if i >= parts.len() {
+        0pt
+      } else {
+        let slice = parts.slice(0, i + 1).join()
+        measure(equation(slice)).width
+      }
+    })))
+    .map(widths => calc.max(..widths))
 
   // Add spacers for each part, so that the part widths are the same for all lines.
   let lines = lines.map(line => {
-    line.split(align-point())
+    line
+      .split(align-point())
       .enumerate()
       .map(((i, part)) => {
         // Add spacer to make part the correct width.
-        let width-diff = part-widths.at(i) - measure(equation(part.join())).width
-        let spacing = if width-diff > 0pt { h(0pt) + box(fill: yellow, width: width-diff) + h(0pt) }
+        let width-diff = (
+          part-widths.at(i) - measure(equation(part.join())).width
+        )
+        let spacing = if width-diff > 0pt {
+          h(0pt) + box(fill: yellow, width: width-diff) + h(0pt)
+        }
 
         if calc.even(i) {
           spacing + part.join() // Right align.
@@ -434,15 +514,17 @@
   })
 
   // Update maximum slice widths to include spacers.
-  let max-slice-widths = array.zip(..lines.map(line => range(part-widths.len()).map(i => {
-    let parts = line.split(align-point()).map(array.join)
-    if i >= parts.len() {
-      0pt
-    } else {
-      let slice = parts.slice(0, i + 1).join()
-      calc.max(max-slice-widths.at(i), measure(equation(slice)).width)
-    }
-  }))).map(widths => calc.max(..widths))
+  let max-slice-widths = array
+    .zip(..lines.map(line => range(part-widths.len()).map(i => {
+      let parts = line.split(align-point()).map(array.join)
+      if i >= parts.len() {
+        0pt
+      } else {
+        let slice = parts.slice(0, i + 1).join()
+        calc.max(max-slice-widths.at(i), measure(equation(slice)).width)
+      }
+    })))
+    .map(widths => calc.max(..widths))
 
   // Add spacers between parts to ensure correct spacing with combined parts.
   lines = for line in lines {
@@ -454,7 +536,12 @@
       let slice = parts.slice(0, i).join() + h(0pt) + parts.at(i)
       let slice-width = measure(equation(slice)).width
       if slice-width < max-slice-widths.at(i) {
-        parts.at(i) = h(0pt) + box(fill: green, width: max-slice-widths.at(i) - slice-width) + h(0pt) + parts.at(i)
+        parts.at(i) = (
+          h(0pt)
+            + box(fill: green, width: max-slice-widths.at(i) - slice-width)
+            + h(0pt)
+            + parts.at(i)
+        )
       }
     }
     (parts,)
@@ -463,33 +550,35 @@
   // Append remaining spacers at the end for lines that have less align points.
   let line-widths = lines.map(line => measure(equation(line.join())).width)
   let max-line-width = calc.max(..line-widths)
-  lines = lines.zip(line-widths).map(((line, line-width)) => {
-    if line-width < max-line-width {
-      line.push(h(0pt) + box(fill: red, width: max-line-width - line-width))
-    }
-    line
-  })
+  lines = lines
+    .zip(line-widths)
+    .map(((line, line-width)) => {
+      if line-width < max-line-width {
+        line.push(h(0pt) + box(fill: red, width: max-line-width - line-width))
+      }
+      line
+    })
 
   lines.slice(extra-lines.len())
 }
 
 // Any block equation inside this block will share alignment points, thus
 // allowing equations to be interrupted by text and still be aligned.
-// 
+//
 // Sub-numbering is not (yet) continued across equations in this block, so
 // each new equation will get a new main number. Equations with a revoke label
 // will not share alignment with other equations in this block.
-// 
+//
 // Requires the equate show rule to be enabled.
 #let share-align(body) = {
   context assert(
     equate-state.get() > 0,
-    message: "shared alignment block requires equate to be enabled."
+    message: "shared alignment block requires equate to be enabled.",
   )
 
   share-align-state.update(((stack, max)) => (
     stack: stack + (max + 1,),
-    max: max + 1
+    max: max + 1,
   ))
 
   show math.equation.where(block: true): it => {
@@ -509,7 +598,7 @@
 
   share-align-state.update(((stack, max)) => (
     stack: stack.slice(0, -1),
-    max: max
+    max: max,
   ))
 }
 
@@ -534,24 +623,25 @@
   number-mode: "line",
   debug: false,
   extra-show: it => it,
-  body
+  body,
 ) = {
   // Validate parameters.
   assert(
     breakable == auto or type(breakable) == bool,
-    message: "expected boolean or auto for breakable, found " + repr(breakable)
+    message: "expected boolean or auto for breakable, found " + repr(breakable),
   )
   assert(
     type(sub-numbering) == bool,
-    message: "expected boolean for sub-numbering, found " + repr(sub-numbering)
+    message: "expected boolean for sub-numbering, found " + repr(sub-numbering),
   )
   assert(
     number-mode in ("line", "label"),
-    message: "expected \"line\" or \"label\" for number-mode, found " + repr(number-mode)
+    message: "expected \"line\" or \"label\" for number-mode, found "
+      + repr(number-mode),
   )
   assert(
     type(debug) == bool,
-    message: "expected boolean for debug, found " + repr(debug)
+    message: "expected boolean for debug, found " + repr(debug),
   )
 
   // This function was applied to a reference or label, so apply the reference
@@ -568,7 +658,9 @@
     }
   }
 
-  show math.equation.where(block: true): set block(breakable: breakable) if type(breakable) == bool
+  show math.equation.where(block: true): set block(breakable: breakable) if (
+    type(breakable) == bool
+  )
   show math.equation.where(block: true): it => {
     // Don't apply show rule in a nested equations.
     if nested-state.get() > 0 {
@@ -601,9 +693,21 @@
 
     // Resolve text direction.
     let text-dir = if text.dir == auto {
-      if text.lang in (
-        "ar", "dv", "fa", "he", "ks", "pa",
-        "ps", "sd", "ug", "ur", "yi",
+      if (
+        text.lang
+          in (
+            "ar",
+            "dv",
+            "fa",
+            "he",
+            "ks",
+            "pa",
+            "ps",
+            "sd",
+            "ug",
+            "ur",
+            "yi",
+          )
       ) { rtl } else { ltr }
     } else {
       text.dir
@@ -623,7 +727,7 @@
       number-mode,
       it.numbering,
       it.supplement,
-      it.has("label")
+      it.has("label"),
     )
 
     // Short-circuit for single-line equations.
@@ -632,10 +736,13 @@
       if numbering(it.numbering, 1) == none { return it }
 
       let number = if numbered.len() > 0 {
-        let include-sub-number = sub-numbering and (
-          lines.first().last().func() == figure
-          and lines.first().last().kind == math.equation
-          and lines.first().last().body.func() == metadata
+        let include-sub-number = (
+          sub-numbering
+            and (
+              lines.first().last().func() == figure
+                and lines.first().last().kind == math.equation
+                and lines.first().last().body.func() == metadata
+            )
         )
         numbering(it.numbering, main-number, ..if include-sub-number { (1,) })
       } else {
@@ -654,7 +761,7 @@
           number: number,
           number-gap: number-gap,
           number-align: number-align,
-          text-dir: text-dir
+          text-dir: text-dir,
         ))
 
         // Step back counter as we introducted an additional equation
@@ -665,45 +772,51 @@
 
     // Calculate maximum width of all numberings in this equation.
     let max-number-width = if it.numbering == none { 0pt } else {
-      calc.max(0pt, ..range(numbered.len()).map(i => {
-        let nums = if sub-numbering and numbered.len() > 1 {
-          (main-number, i + 1)}
-        else {
-          (main-number + i,)
-        }
-        measure(numbering(it.numbering, ..nums)).width
-      }))
+      calc.max(
+        0pt,
+        ..range(numbered.len()).map(i => {
+          let nums = if sub-numbering and numbered.len() > 1 {
+            (main-number, i + 1)
+          } else {
+            (main-number + i,)
+          }
+          measure(numbering(it.numbering, ..nums)).width
+        }),
+      )
     }
 
     // Update state to allow correct referencing.
     sub-numbering-state.update(_ => sub-numbering)
 
     // Layout equation as grid to allow page breaks.
-    extra-show(block(grid(
+    // `context` provides a single unchanging context for all layout-line calls
+    extra-show(context block(grid(
       columns: 1,
       row-gutter: par.leading,
-      ..realign(lines).enumerate().map(((i, line)) => {
-        let sub-number = numbered.position(n => n == i)
-        let number = if it.numbering == none {
-          none
-        } else if sub-number == none {
-          // Step back counter as this equation should not be counted.
-          counter(math.equation).update(n => n - 1)
-        } else if sub-numbering {
-          numbering(it.numbering, main-number, sub-number + 1)
-        } else {
-          numbering(it.numbering, main-number + sub-number)
-        }
+      ..realign(lines)
+        .enumerate()
+        .map(((i, line)) => {
+          let sub-number = numbered.position(n => n == i)
+          let number = if it.numbering == none {
+            none
+          } else if sub-number == none {
+            // Step back counter as this equation should not be counted.
+            counter(math.equation).update(n => n - 1)
+          } else if sub-numbering {
+            numbering(it.numbering, main-number, sub-number + 1)
+          } else {
+            numbering(it.numbering, main-number + sub-number)
+          }
 
-        layout-line(
-          line,
-          number: number,
-          number-align: number-align,
-          number-gap: number-gap,
-          number-width: max-number-width,
-          text-dir: text-dir
-        )
-      })
+          layout-line(
+            line,
+            number: number,
+            number-align: number-align,
+            number-gap: number-gap,
+            number-width: max-number-width,
+            text-dir: text-dir,
+          )
+        })
     )))
 
     // Revert equation counter step(s).
@@ -717,7 +830,12 @@
       // always introduced an additional numbered equation that
       // stepped the counter.
       counter(math.equation).update(n => {
-        n - if sub-numbering and numbered.len() > 1 { numbered.len() } else { 1 }
+        (
+          n
+            - if sub-numbering and numbered.len() > 1 { numbered.len() } else {
+              1
+            }
+        )
       })
     }
   }
